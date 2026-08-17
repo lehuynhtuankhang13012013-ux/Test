@@ -1,0 +1,947 @@
+-- ============================================================
+-- Tii Hub | WindUI ✅ FULL WORKING VERSION
+-- UI: WindUI by Footagesus (Official GitHub)
+-- Theme: Black & White
+-- All Features: Silent Aim, Aimbot, Hitbox, Speed, Noclip, ESP
+-- ============================================================
+
+-- Tải WindUI CHÍNH THỨC
+local success, WindUI = pcall(function()
+    return loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+end)
+
+if not success then
+    warn("WindUI failed to load! Error: " .. tostring(WindUI))
+    -- Thử link dự phòng
+    success, WindUI = pcall(function()
+        return loadstring(game:HttpGet("https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua"))()
+    end)
+    if not success then
+        error("Cannot load WindUI! Please check your internet connection.")
+        return
+    end
+end
+
+-- Lấy dịch vụ
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
+local Camera = Workspace.CurrentCamera
+
+local LocalPlayer = Players.LocalPlayer
+
+-- ============================================================
+-- THEME ĐEN TRẮNG TII HUB
+-- ============================================================
+pcall(function()
+    WindUI:AddTheme({
+        Name = "Tii_BlackWhite",
+        Accent = "#FFFFFF",
+        Dialog = "#FFFFFF",
+        Outline = "#333333",
+        Text = "#FFFFFF",
+        Placeholder = "#AAAAAA",
+        Background = "#0F0F0F",
+        Background2 = "#1A1A1A",
+        Background3 = "#252525",
+        Tab_Active = "#FFFFFF",
+        Tab_Inactive = "#888888",
+        Element = "#1A1A1A",
+        Element2 = "#252525",
+        Slider_Drail = "#333333",
+        Toggle_Off = "#333333",
+        Toggle_On = "#FFFFFF",
+        SliderProgress = "#FFFFFF",
+    })
+end)
+
+-- ============================================================
+-- CẤU HÌNH TẤT CẢ CHỨC NĂNG
+-- ============================================================
+local C = {
+    -- Silent Aim
+    SilentAim = false,
+    SilentPart = "HumanoidRootPart",
+    SilentFOV = 120,
+    SilentDist = 500,
+    
+    -- Aimbot
+    Aimbot = false,
+    AimPart = "HumanoidRootPart",
+    AimFOV = 80,
+    AimSmooth = 0.5,
+    AimKey = Enum.KeyCode.E,
+    
+    -- Hitbox
+    Hitbox = false,
+    HitboxPart = "HumanoidRootPart",
+    HitboxSize = 8,
+    HitboxTrans = 0.6,
+    OrigSizes = {},
+    
+    -- Movement
+    WS = 16,
+    JP = 50,
+    Noclip = false,
+    OrigWS = 16,
+    OrigJP = 50,
+    
+    -- ESP
+    ESP = false,
+    ESPBox = true,
+    ESPName = true,
+    ESPHealth = true,
+    ESPElements = {},
+}
+
+-- ============================================================
+-- TẠO CỬA SỔ CHÍNH
+-- ============================================================
+local Window = WindUI:CreateWindow({
+    Title = "Tii Hub",
+    Icon = "zap",
+    Author = "Tii",
+    Folder = "TiiHub_WindUI",
+    Theme = "Tii_BlackWhite",
+    Size = UDim2.fromOffset(650, 520),
+    Transparent = false,
+    HasOutline = true,
+})
+
+-- ============================================================
+-- TAB 1: COMBAT - SILENT AIM, AIMBOT, HITBOX
+-- ============================================================
+local TabCombat = Window:Tab({
+    Title = "Combat",
+    Icon = "swords"
+})
+
+-- ===== SILENT AIM =====
+local SecSilent = TabCombat:Section({
+    Title = "🎯 Silent Aim",
+    Desc = "Automatically redirect attacks to nearest target"
+})
+
+SecSilent:Toggle({
+    Title = "Enable Silent Aim",
+    Desc = "Turn on/off silent aim",
+    Value = false,
+    Callback = function(v)
+        C.SilentAim = v
+        pcall(function()
+            Window:Notification({
+                Title = "Tii Hub",
+                Content = v and "✅ Silent Aim ENABLED" or "❌ Silent Aim DISABLED",
+                Duration = 2
+            })
+        end)
+    end
+})
+
+SecSilent:Dropdown({
+    Title = "Target Part",
+    Desc = "Which body part to target",
+    Items = {"HumanoidRootPart", "Head", "Torso", "UpperTorso", "LowerTorso"},
+    Value = "HumanoidRootPart",
+    Callback = function(v)
+        C.SilentPart = v
+    end
+})
+
+SecSilent:Slider({
+    Title = "FOV (Field of View)",
+    Desc = "How wide the targeting area is",
+    Min = 20,
+    Max = 300,
+    Value = 120,
+    Callback = function(v)
+        C.SilentFOV = v
+    end
+})
+
+SecSilent:Slider({
+    Title = "Max Distance",
+    Desc = "Maximum range to target",
+    Min = 50,
+    Max = 1000,
+    Value = 500,
+    Callback = function(v)
+        C.SilentDist = v
+    end
+})
+
+-- ===== AIMBOT =====
+local SecAimbot = TabCombat:Section({
+    Title = "🎯 Aimbot",
+    Desc = "Auto-aim when holding the activation key"
+})
+
+SecAimbot:Toggle({
+    Title = "Enable Aimbot",
+    Desc = "Turn on/off aimbot",
+    Value = false,
+    Callback = function(v)
+        C.Aimbot = v
+        pcall(function()
+            Window:Notification({
+                Title = "Tii Hub",
+                Content = v and "✅ Aimbot ENABLED (Hold E)" or "❌ Aimbot DISABLED",
+                Duration = 2
+            })
+        end)
+    end
+})
+
+SecAimbot:Dropdown({
+    Title = "Target Part",
+    Items = {"HumanoidRootPart", "Head", "Torso", "UpperTorso", "LowerTorso"},
+    Value = "HumanoidRootPart",
+    Callback = function(v)
+        C.AimPart = v
+    end
+})
+
+SecAimbot:Slider({
+    Title = "FOV",
+    Min = 10,
+    Max = 180,
+    Value = 80,
+    Callback = function(v)
+        C.AimFOV = v
+    end
+})
+
+SecAimbot:Slider({
+    Title = "Smoothness",
+    Desc = "Lower value = smoother aim",
+    Min = 0.1,
+    Max = 1.0,
+    Value = 0.5,
+    Callback = function(v)
+        C.AimSmooth = v
+    end
+})
+
+SecAimbot:Keybind({
+    Title = "Activation Key",
+    Desc = "Hold this key to activate aimbot",
+    Mode = "Hold",
+    Value = "E",
+    Callback = function(v)
+        C.AimKey = v
+    end
+})
+
+-- ===== HITBOX =====
+local SecHitbox = TabCombat:Section({
+    Title = "📦 Hitbox Expander",
+    Desc = "Enlarge enemy hitboxes for easier hits"
+})
+
+SecHitbox:Toggle({
+    Title = "Enable Hitbox",
+    Desc = "Turn on/off hitbox expander",
+    Value = false,
+    Callback = function(v)
+        C.Hitbox = v
+        if v then
+            EnableHitbox()
+        else
+            DisableHitbox()
+        end
+        pcall(function()
+            Window:Notification({
+                Title = "Tii Hub",
+                Content = v and "✅ Hitbox ENABLED (Size: " .. C.HitboxSize .. ")" or "❌ Hitbox DISABLED",
+                Duration = 2
+            })
+        end)
+    end
+})
+
+SecHitbox:Dropdown({
+    Title = "Target Part",
+    Desc = "Which body part to expand",
+    Items = {"HumanoidRootPart", "Head", "Torso"},
+    Value = "HumanoidRootPart",
+    Callback = function(v)
+        C.HitboxPart = v
+        if C.Hitbox then
+            UpdateHitboxes()
+        end
+    end
+})
+
+SecHitbox:Slider({
+    Title = "Hitbox Size",
+    Desc = "Size in studs",
+    Min = 2,
+    Max = 30,
+    Value = 8,
+    Callback = function(v)
+        C.HitboxSize = v
+        if C.Hitbox then
+            UpdateHitboxes()
+        end
+    end
+})
+
+SecHitbox:Slider({
+    Title = "Transparency",
+    Desc = "How visible the hitbox is",
+    Min = 0,
+    Max = 1,
+    Value = 0.6,
+    Callback = function(v)
+        C.HitboxTrans = v
+        if C.Hitbox then
+            UpdateHitboxes()
+        end
+    end
+})
+
+-- ============================================================
+-- TAB 2: MOVEMENT - SPEED, JUMP, NOCLIP
+-- ============================================================
+local TabMovement = Window:Tab({
+    Title = "Movement",
+    Icon = "running"
+})
+
+local SecMove = TabMovement:Section({
+    Title = "🏃 Movement Options",
+    Desc = "Adjust your character movement properties"
+})
+
+SecMove:Slider({
+    Title = "WalkSpeed",
+    Desc = "Movement speed (Default: 16)",
+    Min = 16,
+    Max = 100,
+    Value = 16,
+    Callback = function(v)
+        C.WS = v
+        ApplySpeed()
+    end
+})
+
+SecMove:Slider({
+    Title = "JumpPower",
+    Desc = "Jump height (Default: 50)",
+    Min = 50,
+    Max = 200,
+    Value = 50,
+    Callback = function(v)
+        C.JP = v
+        ApplySpeed()
+    end
+})
+
+SecMove:Toggle({
+    Title = "Noclip",
+    Desc = "Walk through walls and objects",
+    Value = false,
+    Callback = function(v)
+        C.Noclip = v
+        pcall(function()
+            Window:Notification({
+                Title = "Tii Hub",
+                Content = v and "👻 Noclip ENABLED" or "🚫 Noclip DISABLED",
+                Duration = 2
+            })
+        end)
+    end
+})
+
+SecMove:Button({
+    Title = "🔄 Reset Movement",
+    Desc = "Restore default movement values",
+    Callback = function()
+        C.WS = 16
+        C.JP = 50
+        C.Noclip = false
+        ApplySpeed()
+        pcall(function()
+            Window:Notification({
+                Title = "Tii Hub",
+                Content = "🔄 Movement reset to defaults!",
+                Duration = 2
+            })
+        end)
+    end
+})
+
+-- ============================================================
+-- TAB 3: VISUALS - ESP
+-- ============================================================
+local TabVisuals = Window:Tab({
+    Title = "Visuals",
+    Icon = "eye"
+})
+
+local SecESP = TabVisuals:Section({
+    Title = "👁️ ESP (Extra Sensory Perception)",
+    Desc = "See players through walls"
+})
+
+SecESP:Toggle({
+    Title = "Enable ESP",
+    Desc = "Master toggle for all ESP features",
+    Value = false,
+    Callback = function(v)
+        C.ESP = v
+        if v then
+            EnableESP()
+        else
+            DisableESP()
+        end
+        pcall(function()
+            Window:Notification({
+                Title = "Tii Hub",
+                Content = v and "👁️ ESP ENABLED" or "👁️ ESP DISABLED",
+                Duration = 2
+            })
+        end)
+    end
+})
+
+SecESP:Toggle({
+    Title = "Box ESP",
+    Desc = "Draw 2D boxes around players",
+    Value = true,
+    Callback = function(v)
+        C.ESPBox = v
+    end
+})
+
+SecESP:Toggle({
+    Title = "Name ESP",
+    Desc = "Show player names above their heads",
+    Value = true,
+    Callback = function(v)
+        C.ESPName = v
+    end
+})
+
+SecESP:Toggle({
+    Title = "Health ESP",
+    Desc = "Show player health status",
+    Value = true,
+    Callback = function(v)
+        C.ESPHealth = v
+    end
+})
+
+-- ============================================================
+-- TAB 4: SETTINGS
+-- ============================================================
+local TabSettings = Window:Tab({
+    Title = "Settings",
+    Icon = "settings"
+})
+
+local SecSettings = TabSettings:Section({
+    Title = "⚙️ General Settings",
+    Desc = "Configure Tii Hub behavior"
+})
+
+SecSettings:Keybind({
+    Title = "Toggle UI Key",
+    Desc = "Key to show/hide the entire UI",
+    Mode = "Toggle",
+    Value = "RightShift",
+    Callback = function(v)
+        pcall(function() Window:Toggle() end)
+    end
+})
+
+SecSettings:Button({
+    Title = "🔄 Rejoin Server",
+    Desc = "Reconnect to the current server",
+    Callback = function()
+        pcall(function()
+            Window:Notification({
+                Title = "Tii Hub",
+                Content = "🔄 Rejoining server...",
+                Duration = 2
+            })
+        end)
+        task.wait(1)
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+    end
+})
+
+SecSettings:Button({
+    Title = "❌ Close Tii Hub",
+    Desc = "Completely destroy the script and UI",
+    Callback = function()
+        pcall(function()
+            -- Cleanup all features
+            DisableHitbox()
+            DisableESP()
+            C.Noclip = false
+            C.WS = C.OrigWS
+            C.JP = C.OrigJP
+            ApplySpeed()
+        end)
+        pcall(function() Window:Destroy() end)
+    end
+})
+
+-- ===== INFORMATION =====
+local SecInfo = TabSettings:Section({
+    Title = "ℹ️ Information",
+    Desc = "About Tii Hub"
+})
+
+SecInfo:Paragraph({
+    Title = "📋 Script Details",
+    Content = [[
+Name: Tii Hub
+UI Library: WindUI by Footagesus
+Theme: Black & White Edition
+
+All Features:
+✅ Silent Aim (FOV, Distance, Part)
+✅ Aimbot (FOV, Smoothness, Keybind)
+✅ Hitbox Expander (Head/Torso/HRP)
+✅ WalkSpeed & JumpPower Sliders
+✅ Noclip (Walk through walls)
+✅ ESP (Box, Name, Health)
+
+Controls:
+⌨️ RightShift: Toggle UI Visibility
+⌨️ Hold E: Activate Aimbot
+
+Use responsibly and have fun!
+]]
+})
+
+-- ============================================================
+-- HÀM CHỨC NĂNG 1: SILENT AIM
+-- ============================================================
+local function GetClosestPlayerToCursor(FOV, MaxDist)
+    local Closest = nil
+    local ClosestDist = math.huge
+    local MousePos = UserInputService:GetMouseLocation()
+    
+    for _, Player in ipairs(Players:GetPlayers()) do
+        if Player == LocalPlayer or not Player.Character then continue end
+        
+        local Humanoid = Player.Character:FindFirstChild("Humanoid")
+        local TargetPart = Player.Character:FindFirstChild(C.SilentPart)
+        
+        if not Humanoid or Humanoid.Health <= 0 or not TargetPart then continue end
+        
+        local ScreenPos, OnScreen = Camera:WorldToViewportPoint(TargetPart.Position)
+        if not OnScreen then continue end
+        
+        local ScreenDist = (Vector2.new(ScreenPos.X, ScreenPos.Y) - MousePos).Magnitude
+        local WorldDist = (TargetPart.Position - Camera.CFrame.Position).Magnitude
+        
+        if ScreenDist <= FOV and WorldDist <= MaxDist and ScreenDist < ClosestDist then
+            Closest = Player
+            ClosestDist = ScreenDist
+        end
+    end
+    
+    return Closest
+end
+
+-- Hook __namecall cho Silent Aim
+local OldNamecall
+OldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+    local Args = {...}
+    local Method = getnamecallmethod()
+    
+    if C.SilentAim and Method == "FireServer" and self:IsA("RemoteEvent") then
+        local Target = GetClosestPlayerToCursor(C.SilentFOV, C.SilentDist)
+        if Target and Target.Character then
+            local TargetPart = Target.Character:FindFirstChild(C.SilentPart)
+            if TargetPart then
+                for i, Arg in ipairs(Args) do
+                    if typeof(Arg) == "Vector3" then
+                        Args[i] = TargetPart.Position
+                    elseif typeof(Arg) == "CFrame" then
+                        Args[i] = CFrame.new(Camera.CFrame.Position, TargetPart.Position)
+                    end
+                end
+            end
+        end
+    end
+    
+    return OldNamecall(self, unpack(Args))
+end))
+
+-- ============================================================
+-- HÀM CHỨC NĂNG 2: AIMBOT
+-- ============================================================
+task.spawn(function()
+    RunService.RenderStepped:Connect(function()
+        if not C.Aimbot then return end
+        
+        local KeyDown = false
+        pcall(function()
+            KeyDown = UserInputService:IsKeyDown(C.AimKey)
+        end)
+        
+        if not KeyDown then return end
+        
+        local Closest = nil
+        local ClosestAngle = math.huge
+        local CameraPos = Camera.CFrame.Position
+        
+        for _, Player in ipairs(Players:GetPlayers()) do
+            if Player == LocalPlayer or not Player.Character then continue end
+            
+            local Humanoid = Player.Character:FindFirstChild("Humanoid")
+            local TargetPart = Player.Character:FindFirstChild(C.AimPart)
+            
+            if not Humanoid or Humanoid.Health <= 0 or not TargetPart then continue end
+            
+            local Direction = (TargetPart.Position - CameraPos).Unit
+            local CameraDirection = Camera.CFrame.LookVector
+            local Angle = math.acos(math.clamp(Direction:Dot(CameraDirection), -1, 1))
+            
+            if Angle <= math.rad(C.AimFOV) and Angle < ClosestAngle then
+                Closest = TargetPart
+                ClosestAngle = Angle
+            end
+        end
+        
+        if Closest then
+            local TargetCFrame = CFrame.new(CameraPos, Closest.Position)
+            Camera.CFrame = Camera.CFrame:Lerp(TargetCFrame, 1 - C.AimSmooth)
+        end
+    end)
+end)
+
+-- ============================================================
+-- HÀM CHỨC NĂNG 3: HITBOX
+-- ============================================================
+function EnableHitbox()
+    -- Áp dụng cho người chơi hiện có
+    for _, Player in ipairs(Players:GetPlayers()) do
+        if Player ~= LocalPlayer and Player.Character then
+            pcall(ApplyHitbox, Player)
+        end
+    end
+    
+    -- Lắng nghe người chơi mới
+    Players.PlayerAdded:Connect(function(Player)
+        Player.CharacterAdded:Connect(function()
+            task.wait(1)
+            if C.Hitbox then
+                pcall(ApplyHitbox, Player)
+            end
+        end)
+    end)
+    
+    -- Lắng nghe respawn
+    for _, Player in ipairs(Players:GetPlayers()) do
+        if Player ~= LocalPlayer then
+            Player.CharacterAdded:Connect(function()
+                task.wait(1)
+                if C.Hitbox then
+                    pcall(ApplyHitbox, Player)
+                end
+            end)
+        end
+    end
+    
+    -- Vòng lặp cập nhật
+    task.spawn(function()
+        while C.Hitbox do
+            pcall(UpdateHitboxes)
+            task.wait(0.5)
+        end
+    end)
+end
+
+function ApplyHitbox(Player)
+    if not Player or not Player.Character then return end
+    
+    local TargetPart = Player.Character:FindFirstChild(C.HitboxPart)
+    if not TargetPart then return end
+    
+    local ID = Player.UserId .. "_" .. C.HitboxPart
+    
+    if not C.OrigSizes[ID] then
+        C.OrigSizes[ID] = {
+            Size = TargetPart.Size:Clone(),
+            Trans = TargetPart.Transparency,
+            Collide = TargetPart.CanCollide
+        }
+    end
+    
+    TargetPart.Size = Vector3.new(C.HitboxSize, C.HitboxSize, C.HitboxSize)
+    TargetPart.Transparency = C.HitboxTrans
+    TargetPart.CanCollide = false
+end
+
+function UpdateHitboxes()
+    C.OrigSizes = {}
+    for _, Player in ipairs(Players:GetPlayers()) do
+        if Player ~= LocalPlayer then
+            pcall(ApplyHitbox, Player)
+        end
+    end
+end
+
+function DisableHitbox()
+    for _, Player in ipairs(Players:GetPlayers()) do
+        if Player ~= LocalPlayer and Player.Character then
+            for PartName, _ in pairs({HumanoidRootPart = true, Head = true, Torso = true}) do
+                local TargetPart = Player.Character:FindFirstChild(PartName)
+                local ID = Player.UserId .. "_" .. PartName
+                
+                if TargetPart and C.OrigSizes[ID] then
+                    local Original = C.OrigSizes[ID]
+                    pcall(function()
+                        TargetPart.Size = Original.Size
+                        TargetPart.Transparency = Original.Trans
+                        TargetPart.CanCollide = Original.Collide
+                    end)
+                end
+            end
+        end
+    end
+end
+
+-- ============================================================
+-- HÀM CHỨC NĂNG 4: MOVEMENT (SPEED + NOCLIP)
+-- ============================================================
+function ApplySpeed()
+    local Character = LocalPlayer.Character
+    if not Character then return end
+    
+    local Humanoid = Character:FindFirstChild("Humanoid")
+    if not Humanoid then return end
+    
+    pcall(function()
+        if Humanoid.WalkSpeed > 16 and C.OrigWS == 16 then
+            C.OrigWS = Humanoid.WalkSpeed
+        end
+        if Humanoid.JumpPower > 50 and C.OrigJP == 50 then
+            C.OrigJP = Humanoid.JumpPower
+        end
+        
+        Humanoid.WalkSpeed = C.WS
+        Humanoid.JumpPower = C.JP
+    end)
+end
+
+-- Noclip Loop
+RunService.Stepped:Connect(function()
+    if C.Noclip then
+        local Character = LocalPlayer.Character
+        if Character then
+            pcall(function()
+                for _, Part in ipairs(Character:GetDescendants()) do
+                    if Part:IsA("BasePart") then
+                        Part.CanCollide = false
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Respawn handler
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(1)
+    ApplySpeed()
+end)
+
+-- ============================================================
+-- HÀM CHỨC NĂNG 5: ESP
+-- ============================================================
+function EnableESP()
+    -- Tạo ESP cho người chơi hiện có
+    for _, Player in ipairs(Players:GetPlayers()) do
+        if Player ~= LocalPlayer then
+            pcall(CreateESPElements, Player)
+        end
+    end
+    
+    -- Lắng nghe người chơi mới
+    Players.PlayerAdded:Connect(function(Player)
+        Player.CharacterAdded:Connect(function()
+            task.wait(1)
+            if C.ESP then
+                pcall(CreateESPElements, Player)
+            end
+        end)
+    end)
+    
+    -- Vòng lặp cập nhật ESP
+    task.spawn(function()
+        while C.ESP do
+            pcall(UpdateESP)
+            task.wait(0.1)
+        end
+    end)
+end
+
+function CreateESPElements(Player)
+    if C.ESPElements[Player.UserId] then return end
+    
+    local Elements = {
+        Box = Drawing.new("Square"),
+        Name = Drawing.new("Text"),
+        Health = Drawing.new("Text"),
+    }
+    
+    Elements.Box.Visible = false
+    Elements.Box.Thickness = 1
+    Elements.Box.Color = Color3.new(1, 1, 1)
+    Elements.Box.Filled = false
+    
+    Elements.Name.Visible = false
+    Elements.Name.Size = 14
+    Elements.Name.Color = Color3.new(1, 1, 1)
+    Elements.Name.Center = true
+    Elements.Name.Outline = true
+    
+    Elements.Health.Visible = false
+    Elements.Health.Size = 12
+    Elements.Health.Color = Color3.new(0, 1, 0)
+    Elements.Health.Center = true
+    Elements.Health.Outline = true
+    
+    C.ESPElements[Player.UserId] = Elements
+end
+
+function UpdateESP()
+    for _, Player in ipairs(Players:GetPlayers()) do
+        if Player == LocalPlayer then continue end
+        
+        local Elements = C.ESPElements[Player.UserId]
+        if not Elements then continue end
+        
+        local Character = Player.Character
+        if not Character then
+            Elements.Box.Visible = false
+            Elements.Name.Visible = false
+            Elements.Health.Visible = false
+            continue
+        end
+        
+        local Humanoid = Character:FindFirstChild("Humanoid")
+        local HRP = Character:FindFirstChild("HumanoidRootPart")
+        
+        if not Humanoid or not HRP or Humanoid.Health <= 0 then
+            Elements.Box.Visible = false
+            Elements.Name.Visible = false
+            Elements.Health.Visible = false
+            continue
+        end
+        
+        local Pos, OnScreen = Camera:WorldToViewportPoint(HRP.Position)
+        if not OnScreen then
+            Elements.Box.Visible = false
+            Elements.Name.Visible = false
+            Elements.Health.Visible = false
+            continue
+        end
+        
+        -- Tính toán kích thước box
+        local TopPos = Camera:WorldToViewportPoint(HRP.Position + Vector3.new(0, 3, 0))
+        local BotPos = Camera:WorldToViewportPoint(HRP.Position - Vector3.new(0, 3, 0))
+        local Height = math.abs(TopPos.Y - BotPos.Y)
+        local Width = Height * 0.6
+        
+        -- Box ESP
+        if C.ESPBox then
+            Elements.Box.Visible = true
+            Elements.Box.Size = Vector2.new(Width, Height)
+            Elements.Box.Position = Vector2.new(Pos.X - Width / 2, Pos.Y - Height / 2)
+        else
+            Elements.Box.Visible = false
+        end
+        
+        -- Name ESP
+        if C.ESPName then
+            Elements.Name.Visible = true
+            Elements.Name.Text = Player.Name
+            Elements.Name.Position = Vector2.new(Pos.X, Pos.Y - Height / 2 - 18)
+        else
+            Elements.Name.Visible = false
+        end
+        
+        -- Health ESP
+        if C.ESPHealth then
+            Elements.Health.Visible = true
+            Elements.Health.Text = math.floor(Humanoid.Health) .. " HP"
+            Elements.Health.Position = Vector2.new(Pos.X, Pos.Y + Height / 2 + 2)
+            
+            -- Đổi màu theo máu
+            local HealthPercent = Humanoid.Health / Humanoid.MaxHealth
+            if HealthPercent > 0.6 then
+                Elements.Health.Color = Color3.new(0, 1, 0)
+            elseif HealthPercent > 0.3 then
+                Elements.Health.Color = Color3.new(1, 1, 0)
+            else
+                Elements.Health.Color = Color3.new(1, 0, 0)
+            end
+        else
+            Elements.Health.Visible = false
+        end
+    end
+end
+
+function DisableESP()
+    for _, Elements in pairs(C.ESPElements) do
+        pcall(function() Elements.Box:Remove() end)
+        pcall(function() Elements.Name:Remove() end)
+        pcall(function() Elements.Health:Remove() end)
+    end
+    C.ESPElements = {}
+end
+
+-- ============================================================
+-- KHỞI TẠO & THÔNG BÁO
+-- ============================================================
+local function Initialize()
+    print("\n" .. string.rep("⚡", 40))
+    print("  Tii Hub | WindUI - FULL WORKING")
+    print("  UI: WindUI by Footagesus")
+    print("  Theme: Black & White")
+    print(string.rep("⚡", 40))
+    print("\n✅ ALL FEATURES LOADED:")
+    print("   🎯 Silent Aim")
+    print("   🎯 Aimbot")
+    print("   📦 Hitbox Expander")
+    print("   🏃 WalkSpeed & JumpPower")
+    print("   👻 Noclip")
+    print("   👁️ ESP (Box, Name, Health)")
+    print("\n⌨️  RightShift: Toggle UI")
+    print("⌨️  Hold E: Aimbot")
+    print("\n💡 Use responsibly!\n")
+    
+    -- Lưu giá trị gốc
+    task.spawn(function()
+        local Character = LocalPlayer.Character
+        if Character then
+            local Humanoid = Character:FindFirstChild("Humanoid")
+            if Humanoid then
+                C.OrigWS = Humanoid.WalkSpeed
+                C.OrigJP = Humanoid.JumpPower
+            end
+        end
+    end)
+    
+    -- Thông báo chào mừng
+    pcall(function()
+        Window:Notification({
+            Title = "⚫ Tii Hub ⚪",
+            Content = "All features loaded!\nRightShift to toggle UI",
+            Duration = 5
+        })
+    end)
+end
+
+-- Khởi động
+Initialize()
